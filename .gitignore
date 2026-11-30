@@ -42,8 +42,6 @@ CLAUDE.md
 # Explainer videos and their source (large media, kept out of the repo)
 docs/explainer/
 
-# Quickstart walkthrough videos (large, kept local)
-DOCUMENTATION/**/*.webm
 
 # Old documentation archive — local only
 DOCUMENTATION/_archive/
