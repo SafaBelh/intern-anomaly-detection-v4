@@ -1,0 +1,6 @@
+target/
+DataTest/
+.idea/
+*.iml
+*.log
+.env

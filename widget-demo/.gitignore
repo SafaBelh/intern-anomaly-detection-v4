@@ -1,0 +1,5 @@
+# NOTE: keys/ is intentionally COMMITTED for this demo.
+# It is a fixed DEMO-ONLY keypair whose public key is baked into the askgo +
+# GroundTruth-INAMI connectors, so the demo works on any clone / in Docker without
+# re-pasting a key. A real ERP would generate and guard its own private key.
+node_modules/

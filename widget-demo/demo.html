@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ERP externe — widgets AnomalyIQ (démo)</title>
+    <style>
+      body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; background: #f2f3f5; color: #16181b; }
+      header { background: #fff; border-bottom: 1px solid #dde1e4; padding: 18px 24px; }
+      header h1 { margin: 0; font-size: 18px; }
+      header p { margin: 4px 0 0; font-size: 13px; color: #6b7076; }
+      main { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+      .widgets-top { display: flex; gap: 20px; align-items: flex-start; }
+      .widgets-top > section { flex: 1 1 0; min-width: 0; }
+      .widgets-anomalies { width: 100%; }
+      section { background: transparent; }
+      section > h2 { font-size: 13px; font-weight: 700; color: #6b7076; margin: 0 0 10px; }
+      #status { padding: 10px 24px; font-size: 13px; }
+      #status.err { color: #b3261e; }
+      #status.ok { color: #15803d; }
+      @media (max-width: 860px) {
+        main { padding: 16px; }
+        .widgets-top { flex-direction: column; }
+        .widgets-top > section { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>« Mon ERP » — intégration des widgets AnomalyIQ</h1>
+      <p>
+        Cette page simule un ERP client&nbsp;: elle signe un JWT (clé privée locale) et embarque les
+        web components AnomalyIQ. Le produit ne connaît que la clé publique + l'issuer du connecteur.
+      </p>
+    </header>
+    <div id="status">Initialisation…</div>
+    <main id="widgets" hidden>
+      <div class="widgets-top">
+        <section>
+          <h2>Score anomalie (facture) — l'ERP envoie les champs, l'API renvoie le score + la tolérance</h2>
+          <anomaly-score-checker company-name="Mon ERP"></anomaly-score-checker>
+        </section>
+        <section>
+          <h2>Alertes</h2>
+          <anomaly-alerts-workspace company-name="Mon ERP" status-filter="PENDING"></anomaly-alerts-workspace>
+        </section>
+      </div>
+      <section class="widgets-anomalies">
+        <h2>Anomalies</h2>
+        <anomaly-anomalies-workspace company-name="Mon ERP"></anomaly-anomalies-workspace>
+      </section>
+    </main>
+
+    <script type="module">
+      // Same-origin: the harness proxies /api/* to the AnomalyIQ backend, so the bundle import and
+      // every widget API call avoid CORS. Swap the proxy for the real backend origin in production
+      // (and configure the backend CORS to allow your ERP origin).
+      const WIDGETS_BASE = "/api/widgets";
+      const status = document.getElementById("status");
+      const setStatus = (msg, cls) => { status.textContent = msg; status.className = cls || ""; };
+
+      try {
+        const { configureAnomalyWidgets } = await import(`${WIDGETS_BASE}/embed/widgets.esm.js`);
+        // The ERP mints a fresh short-lived JWT for the session (here via the harness /token route).
+        const token = (await fetch("/token").then((r) => r.text())).trim();
+        configureAnomalyWidgets({ endpoint: WIDGETS_BASE, token });
+        document.getElementById("widgets").hidden = false;
+        setStatus("Widgets chargés — JWT ERP signé et vérifié par le connecteur.", "ok");
+      } catch (error) {
+        setStatus(
+          `Échec du chargement des widgets : ${error?.message || error}. ` +
+            "Vérifiez que le backend tourne et que la clé publique/issuer sont configurés sur le connecteur.",
+          "err",
+        );
+      }
+    </script>
+  </body>
+</html>

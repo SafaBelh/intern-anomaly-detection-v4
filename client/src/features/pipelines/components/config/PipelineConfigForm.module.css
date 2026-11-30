@@ -1,0 +1,648 @@
+.root { display: contents; }
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.wizardShell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wizardBody {
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  min-height: 0;
+  padding: 20px 24px;
+  background: rgba(240, 237, 232, 0.3);
+}
+
+.stepper {
+  width: 230px;
+  border-right: 1px solid #e5e7eb;
+  padding-right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.6;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.stepItem:hover {
+  opacity: 0.9;
+}
+
+.stepItemCurrent {
+  opacity: 1;
+}
+
+.stepHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepBadge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stepBadgePast {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1.5px solid #22c55e;
+  color: #22c55e;
+}
+
+.stepBadgeCurrent {
+  background: rgba(217, 79, 61, 0.15);
+  border: 1.5px solid #d94f3d;
+  color: #d94f3d;
+}
+
+.stepBadgeUpcoming {
+  background: rgba(0, 0, 0, 0.05);
+  border: 1.5px solid #9ca3af;
+  color: #9ca3af;
+}
+
+.stepTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: #525761;
+}
+
+.stepTitleCurrent {
+  color: #18191c;
+}
+
+.stepDesc {
+  font-size: 10px;
+  color: #9ca3af;
+  margin-left: 32px;
+}
+
+.contentPanel {
+  flex: 1;
+  padding: 20px 24px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.connectorButton {
+  padding: 10px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid rgba(0, 0, 0, 0.07);
+  background: rgba(255, 255, 255, 0.7);
+  color: #525761;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.connectorButtonSelected {
+  border-color: rgba(217, 79, 61, 0.35);
+  background: rgba(217, 79, 61, 0.07);
+  color: #d94f3d;
+  box-shadow: 0 2px 10px rgba(217, 79, 61, 0.12);
+}
+
+.connectorSub {
+  font-size: 8px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: 0.04em;
+}
+
+.connectorSubSelected {
+  color: #d94f3d;
+}
+
+.connectionPanel {
+  border-top: 1px solid #f3f4f6;
+  padding-top: 16px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px);
+  flex-shrink: 0;
+}
+
+.footerGroup,
+.footerGroupRight {
+  display: flex;
+  align-items: center;
+}
+
+.footerGroup {
+  gap: 8px;
+}
+
+.footerGroupRight {
+  gap: 10px;
+}
+
+.footerGhostButton,
+.footerBackButton {
+  font-size: 13px;
+}
+
+.footerBackButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seriesButton {
+  font-size: 12px;
+  gap: 6px;
+  color: #525761;
+}
+
+.requiredHint {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.primaryFooterButton {
+  font-size: 13px;
+  padding: 10px 22px;
+}
+
+.nextIcon {
+  margin-left: 4px;
+}
+
+.compactCreateShell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.compactCreateBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+  background: rgba(240, 237, 232, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.createSection {
+  background: #fff;
+  border: 1px solid #ece7df;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 10px 28px rgba(25, 24, 22, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.createSectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.createSectionHeader h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #18191c;
+}
+
+.createSectionHeader p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.tenantChip {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.formError,
+.formWarning {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.formError {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.22);
+  color: #b91c1c;
+}
+
+.formWarning {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: #92400e;
+}
+
+.createGridTwo,
+.createGridThree {
+  display: grid;
+  gap: 14px;
+}
+
+.createGridTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.createGridThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.connectorGridCompact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.compactTextarea {
+  resize: vertical;
+  min-height: 42px;
+}
+
+.compactAddSelect {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.searchSelect {
+  position: relative;
+}
+
+.searchSelectMenu {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(24, 25, 28, 0.14);
+  padding: 5px;
+}
+
+.searchSelectOption {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 9px;
+  padding: 8px 10px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 12px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.searchSelectOption:hover {
+  background: rgba(217, 79, 61, 0.07);
+  color: #d94f3d;
+}
+
+.searchSelectEmpty,
+.searchSelectMore,
+.largeListHint {
+  font-size: 11px;
+  color: #9ca3af;
+  padding: 8px 10px;
+}
+
+.largeListHint {
+  padding: 8px 2px 0;
+}
+
+.detectedSchemaPanel,
+.selectedColumnsPanel,
+.joinPanel {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: rgba(248, 247, 245, 0.72);
+  padding: 14px;
+}
+
+.detectedSchemaHeader,
+.joinPanelTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.joinPanelTitle {
+  justify-content: flex-start;
+  font-size: 12px;
+  font-weight: 800;
+  color: #374151;
+}
+
+.detectedCount {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(217, 79, 61, 0.08);
+  color: #d94f3d;
+  border: 1px solid rgba(217, 79, 61, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.emptyDetectedTables {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed #d1d5db;
+  background: #fff;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.sourceTableGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.sourceTableButton {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 2px 9px;
+  align-items: center;
+  min-height: 54px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.sourceTableButton[data-selected="true"] {
+  border-color: rgba(217, 79, 61, 0.35);
+  background: rgba(217, 79, 61, 0.06);
+}
+
+.sourceTableCheck {
+  grid-row: 1 / span 2;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 2px solid #d1d5db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sourceTableButton[data-selected="true"] .sourceTableCheck {
+  border-color: #d94f3d;
+  background: #d94f3d;
+}
+
+.sourceTableName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.sourceTableMeta {
+  font-size: 10px;
+  color: #9ca3af;
+}
+
+.columnGroupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.columnGroup {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.columnGroupTitle {
+  font-size: 11px;
+  font-weight: 900;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.columnChipList,
+.columnChipListCompact,
+.extraChipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.columnChipListCompact {
+  margin-top: 8px;
+}
+
+.columnChip,
+.extraChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #4b5563;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.columnChip small {
+  color: #9ca3af;
+  font-weight: 700;
+}
+
+.groupByGridCompact {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.groupByOptionCompact {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  background: #fff;
+  cursor: pointer;
+}
+
+.groupByOptionCompact[data-checked="true"] {
+  border-color: rgba(217, 79, 61, 0.35);
+  background: rgba(217, 79, 61, 0.07);
+}
+
+.groupByOptionCompact strong,
+.groupByOptionCompact small {
+  display: block;
+}
+
+.groupByOptionCompact strong {
+  font-size: 12px;
+  color: #111827;
+}
+
+.groupByOptionCompact small {
+  margin-top: 1px;
+  font-size: 10px;
+  color: #9ca3af;
+}
+
+.extraSelectRow {
+  margin-top: 8px;
+}
+
+.extraChipList {
+  margin-top: 8px;
+}
+
+.extraChip button {
+  border: none;
+  background: transparent;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.compactCheckGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.compactCheckChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.compactCheckChip[data-checked="true"] {
+  color: #d94f3d;
+  border-color: rgba(217, 79, 61, 0.35);
+  background: rgba(217, 79, 61, 0.07);
+}
+
+.scheduleModeListCompact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scheduleModeButtonCompact {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  background: #fff;
+  color: #4b5563;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: inherit;
+}
+
+.scheduleModeButtonCompact[data-selected="true"] {
+  border-color: rgba(217, 79, 61, 0.4);
+  background: rgba(217, 79, 61, 0.07);
+  color: #d94f3d;
+}
+
+.scheduleModeButtonCompact span {
+  font-size: 10px;
+  color: #9ca3af;
+}
+
+@media (max-width: 900px) {
+  .createGridTwo,
+  .createGridThree,
+  .connectorGridCompact,
+  .scheduleModeListCompact {
+    grid-template-columns: 1fr;
+  }
+}

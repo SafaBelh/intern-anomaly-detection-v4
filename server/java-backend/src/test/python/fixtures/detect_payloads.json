@@ -1,0 +1,10 @@
+{
+  "in_band": {"mu": 1000, "amount": 1050, "date": "2026-07-01", "tolerance_pct": 10},
+  "just_over": {"mu": 1000, "amount": 1101, "date": "2026-07-01", "tolerance_pct": 10},
+  "one_band": {"mu": 1000, "amount": 1200, "date": "2026-07-01", "tolerance_pct": 10},
+  "capped": {"mu": 1000, "amount": 1260, "date": "2026-07-01", "tolerance_pct": 10},
+  "below": {"mu": 1000, "amount": 800, "date": "2026-07-01", "tolerance_pct": 10},
+  "seasonal": {"mu": 1000, "amount": 3000, "date": "2026-07-01", "tolerance_pct": 10, "use_seasonality": true, "monthly_mu": {"7": 1550}},
+  "zero_mu": {"mu": 0, "amount": 50, "date": "2026-07-01", "tolerance_pct": 10},
+  "boundaries": [60, 85, 100]
+}

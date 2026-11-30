@@ -1,0 +1,112 @@
+spring:
+  application:
+    name: anomaly-detection
+  main:
+    allow-bean-definition-overriding: true
+
+  datasource:
+    # Default shared datasource — used for SHARED tenants and the tenant registry itself
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/anomaly_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  flyway:
+    enabled: true
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false             # set true only for local debugging
+    properties:
+      hibernate:
+        format_sql: true
+        # Batch inserts/updates into multi-row round-trips so a large import (saveAll of
+        # documents, anomalies, alerts, audit logs) is a handful of statements instead of one
+        # per row. Works here because ids use GenerationType.UUID (assigned before insert),
+        # not DB IDENTITY. order_* groups same-table statements so batches actually fill.
+        jdbc:
+          time_zone: UTC
+          batch_size: 100
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 8MB
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+# Python bridge config — scripts are extracted from JAR to this temp dir at startup
+python:
+  scripts:
+    # Directory where .py files are extracted at startup — writable at runtime
+    extract-dir: /tmp/anomaly-scripts
+    # Name (or absolute path) of the Python executable on the host machine.
+    # Override without editing this file via the PYTHON_EXECUTABLE env var, e.g.
+    # PYTHON_EXECUTABLE=C:\Users\You\AppData\Local\Programs\Python\Python314\python.exe
+    # The runner also auto-detects python/py/python3 and standard Windows installs,
+    # and ignores the Microsoft Store stub aliases.
+    executable: ${PYTHON_EXECUTABLE:python3}
+    # Timeout in seconds for any single Python process call
+    timeout-seconds: 60
+  engine:
+    # Product default: the Python engine is MANDATORY for series/clustering/
+    # seasonality/forecast/anomaly detection. When true, missing/failing Python
+    # is a blocking error — NO silent Java fallback, and the run is NOT marked
+    # successful. Set to false ONLY for local dev to allow the Java fallback.
+    required: ${PYTHON_ENGINE_REQUIRED:true}
+
+# Multi-tenancy
+tenancy:
+  # Header name Java reads on every request to identify the tenant
+  header: X-Tenant-ID
+
+# Security & JWT Configuration
+app:
+  admin:
+    # No default — the app must be given an explicit admin password (see .env / .env.example).
+    password: ${ADMIN_PASSWORD}
+  pagination:
+    # Max rows a single paginated request may return (abuse guard). The list views
+    # (Explorer, run-log journal, alerts) legitimately request up to 1000/500/200 rows,
+    # so 100 was truncating real data — raised to 2000 with headroom.
+    max-page-size: ${MAX_PAGE_SIZE:2000}
+  uploads:
+    dir: ${UPLOADS_DIR:uploads}
+    max-size: 104857600    # 100 MB
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      secret-configured: ${JWT_SECRET_CONFIGURED:false}
+      expiration: ${JWT_EXPIRATION:3600000}
+    widget:
+      token-max-lifetime-minutes: ${WIDGET_TOKEN_MAX_LIFETIME_MINUTES:10}
+    encryption:
+      key: ${ENCRYPTION_KEY}
+  cleanup:
+    cron: ${CLEANUP_CRON:0 0 3 * * ?}    # Daily at 3 AM
+# Detection thresholds — constants, not config (do not tune here; change requires arch decision)
+detection:
+  alert-score-threshold: 60      # score > this → create Alert
+  severity:
+    alerte-min: 61               # 61–85 → ALERTE
+    critique-min: 86             # 86–100 → CRITIQUE
+
+# Logging
+logging:
+  level:
+    root: WARN
+    com.anomaly.detection: INFO          # INFO keeps pipeline summaries, suppresses per-invoice debug
+    com.anomaly.detection.python: WARN   # Suppress per-invoice Python runner debug lines
+    org.hibernate.SQL: WARN
+    org.springframework.web: WARN

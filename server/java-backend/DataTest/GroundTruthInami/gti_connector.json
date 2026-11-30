@@ -1,0 +1,126 @@
+{
+  "_docs": {
+    "about": "INAMI-SHAPED GroundTruth connector (contract-adapter workbench style). Same clean, fully-known data as ../GroundTruth, but through INAMI's real structure: epftet/epfdet header+detail, line-grain pointer [sercbu,serart], epctet/epcdet, real many-to-many links, tiers via 2 joins, and a budget table with PTRCLE1/2 + MNT01..20 where allocation = MNT02+MNT04+MNT05+MNT06.",
+    "defends": "Proves on clean data that: (1) the facture line grain + status classing works, (2) the budget summing MNT02+04+05+06 is right, (3) the budget aligns to consumption BY AXIS NAME even though budget says PTRCLE1/PTRCLE2 and lines say SERCBU/SERART, (4) an invoice line can settle several orders. Any weirdness left on the REAL INAMI dataset is therefore their data quality, not our engine.",
+    "run": "createdb gt_inami_source && psql -d gt_inami_source -f gti_source.sql ; import this JSON ; press Exécuter on each pipeline (roles pre-assigned) ; Save ; create platform tenant for external id 'inamigt' ; deploy (initial import -> series built) ; then psql -f gti_2026_anomalies.sql and run an incremental import -> planted anomalies score.",
+    "widgetsAuth": "Widgets use ERP-signed JWTs verified with authentication.publicKey. Paste the ERP public PEM in the wizard or directly in authentication.publicKey; issuer should stay 'inamigt' unless the ERP token uses a different iss.",
+    "statuses": "EPFINTSTA/EPCINTSTA (INAMI codes): 40,50 = FINAL, 90 = REJECTED (never imported), else PROVISIONAL."
+  },
+  "identity": {
+    "name": "AskGo (INAMI-shaped GT)",
+    "connectorType": "ERP",
+    "authType": "JWT_PUBLIC_KEY",
+    "logo": "AG",
+    "color": "#3B5BDB",
+    "description": "GroundTruth au format réel INAMI (header/détail, pointeur sur ligne, budget MNTxx)"
+  },
+  "authentication": {
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmRQAM3AvYNWo2RmQvURS\nhJSlgCvNVm6TQ2az8yd8qk9WUSWxqBcCnLYsRmkJ7/rv4zLCht3ngOl+ecM5dZhY\nHU2H9GKk4HwCwI5L1C9Iord6Dsn1Xsg5bpFHM3Jkoa+uWDwF9Ze0269WkmbGQB80\nft4DVhUauGXqO3cLcQPTKiu/5E9yQIaEB68Owwa5EK2uwQDwLCcNPFxCbzgpXWd5\nH+l0r8TTrqARuIVkulwGecSYPg0+0sKAI1tVVyRFbG6v9KIHFHPSsoGckgt2AC5X\n3/VzviShillgzjbTmeIdlFNc/pcrQW5xWCdh5JqFzx7dDYKRQqjIlZJK1PHDLyPJ\nYQIDAQAB\n-----END PUBLIC KEY-----",
+    "issuer": "inamigt",
+    "audience": "anomalyiq-widgets",
+    "kid": "",
+    "algorithm": "RS256"
+  },
+  "connection": {
+    "type": "jdbc",
+    "jdbcUrl": "jdbc:postgresql://localhost:5432/gt_inami_source",
+    "jdbcUsername": "postgres",
+    "jdbcPassword": "@Heisbytheriver123",
+    "jdbcDriverClassName": "org.postgresql.Driver"
+  },
+  "tenantMatching": {
+    "platformTenantField": "tenant_id",
+    "externalTenantIdColumn": "tenant_id",
+    "externalTenantFilter": "inamigt"
+  },
+  "pipelines": {
+    "facture": {
+      "enabled": true,
+      "recordType": "INVOICE",
+      "enabledChecks": ["AMOUNT", "MISSING", "DUPLICATE"],
+      "adapterSql": "select l.serepfdet, h.facdat, l.locbruliq, h.epfintsta, h.tenant_id,\n       l.sercbu, l.serart, l.sernat, t.tienom1 as fournisseur\nfrom epfdet l\n  join epftet h on h.serepftet = l.serepftet\n  left join tiecpb tb on tb.sercpttie = h.sercpttie\n  left join tiecod t on t.sertie = tb.sertie",
+      "roles": {
+        "key": "serepfdet",
+        "date": "facdat",
+        "amount": "locbruliq",
+        "status": "epfintsta",
+        "tenant": "tenant_id"
+      },
+      "statusMap": {
+        "40": "FINAL",
+        "50": "FINAL",
+        "10": "PROVISIONAL",
+        "90": "REJECTED"
+      },
+      "dimLabels": {
+        "sercbu": "centre",
+        "serart": "article",
+        "sernat": "nature",
+        "fournisseur": "fournisseur"
+      },
+      "groupBy": ["sercbu", "serart"],
+      "budgetPointer": ["sercbu", "serart"],
+      "tolerance": { "tolerancePct": 10, "kFactor": 3.5 },
+      "schedule": { "mode": "MANUAL" }
+    },
+    "commande": {
+      "enabled": true,
+      "recordType": "COMMANDE",
+      "enabledChecks": ["VOLUME", "TOO_MANY"],
+      "adapterSql": "select l.serepcdet, h.epcdat, l.locbrumnt, h.epcintsta, h.tenant_id,\n       l.sercbu, l.serart, l.sernat\nfrom epcdet l\n  join epctet h on h.serepctet = l.serepctet",
+      "roles": {
+        "key": "serepcdet",
+        "date": "epcdat",
+        "amount": "locbrumnt",
+        "status": "epcintsta",
+        "tenant": "tenant_id"
+      },
+      "statusMap": {
+        "50": "FINAL",
+        "10": "PROVISIONAL",
+        "90": "REJECTED"
+      },
+      "dimLabels": {
+        "sercbu": "centre",
+        "serart": "article",
+        "sernat": "nature"
+      },
+      "groupBy": ["sercbu", "serart"],
+      "budgetPointer": ["sercbu", "serart"],
+      "tolerance": { "tolerancePct": 10, "kFactor": 3.5 },
+      "schedule": { "mode": "MANUAL" }
+    }
+  },
+  "customPipelines": [],
+  "budget": {
+    "enabled": true,
+    "mode": "BY_AXES",
+    "budgetSource": {
+      "adapterSql": "select b.ptrcle1, b.ptrcle2, b.budexe,\n       (b.mnt02 + b.mnt04 + b.mnt05 + b.mnt06) as alloue,\n       b.tenant_id\nfrom budget b\nwhere b.pernum = 12",
+      "allocatedAmountColumn": "alloue",
+      "yearColumn": "budexe",
+      "tenantColumn": "tenant_id",
+      "dateMode": "YEAR_COLUMN",
+      "fiscalYearStartMonth": 1,
+      "fiscalSourceMode": "MANUAL"
+    },
+    "axes": [
+      { "key": "centre", "label": "centre", "budgetColumn": "ptrcle1", "type": "string" },
+      { "key": "article", "label": "article", "budgetColumn": "ptrcle2", "type": "string" }
+    ],
+    "consumptionSources": [],
+    "formula": { "mode": "DEFAULT", "includeOrders": false, "includeFactures": true },
+    "forecast": { "defaultTargetDateMode": "END_OF_YEAR", "seasonalityMode": "SERIES" }
+  },
+  "tenants": [
+    {
+      "externalTenantId": "inamigt",
+      "label": "AskGo — INAMI-shaped GT",
+      "active": false,
+      "platformTenantId": null,
+      "platformTenantName": null,
+      "storageMode": "shared",
+      "database": { "jdbcUrl": "", "jdbcUsername": "", "jdbcPassword": "" }
+    }
+  ]
+}

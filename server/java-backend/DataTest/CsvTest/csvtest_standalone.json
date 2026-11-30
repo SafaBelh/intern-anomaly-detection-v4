@@ -1,0 +1,51 @@
+{
+  "_docs": {
+    "about": "Ready-to-import STANDALONE pipeline preset that reads from UPLOADED CSV FILES (no database). Import it via the pipelines 'Importer un JSON' assistant — the create form opens pre-filled, then you upload the two CSVs from DataTest/csvTest/data and Save.",
+    "source": "connection.type = 'csv'. The adapter runs the SQL below over an in-memory H2 workspace whose tables are the CSV files you upload: table 'factures' = factures.csv, table 'suppliers' = suppliers.csv. Join key = supplier_code.",
+    "how-to-upload": "In the create form, add a CSV source for each table using the exact alias 'factures' then 'suppliers', and upload the matching file. Uploading sets tables[].csvFilePath for you.",
+    "where-files-land": "Uploaded CSVs are copied to app.uploads.dir (default 'uploads'), named '<pipelineId>_<alias>.csv'. Docker: inside the backend container at /app/uploads (persisted in the 'uploads' volume). Local mvn run: <backend working dir>/uploads/.",
+    "expected": "650 invoice rows across 10 suppliers / cost centres. Grouped by cost_center, the amount check (±10%) flags the invoices whose amount deviates from the cost-centre series. See GROUND_TRUTH.md for the planted anomalies."
+  },
+  "name": "CSV Test — Factures (standalone)",
+  "recordType": "INVOICE",
+  "description": "Pipeline autonome lisant des fichiers CSV téléversés (factures ⋈ fournisseurs), sans base de données.",
+  "enabledChecks": ["AMOUNT", "MISSING", "DUPLICATE", "VOLUME", "TOO_MANY"],
+  "connection": {
+    "type": "csv"
+  },
+  "tables": [
+    { "name": "factures",  "alias": "factures" },
+    { "name": "suppliers", "alias": "suppliers" }
+  ],
+  "adapterSql": "select f.invoice_id, f.invoice_date, f.amount, f.status, f.cost_center,\n       f.supplier_code, s.supplier_name, s.category\nfrom factures f\n  left join suppliers s on s.supplier_code = f.supplier_code",
+  "roles": {
+    "key": "invoice_id",
+    "date": "invoice_date",
+    "amount": "amount",
+    "status": "status"
+  },
+  "fieldMappings": {
+    "date": "invoice_date",
+    "amount": "amount",
+    "status": "status"
+  },
+  "sourceKeyColumn": "invoice_id",
+  "importStatusColumn": "status",
+  "groupByCols": ["cost_center"],
+  "statusWorkflow": {
+    "provisionalStatuses": ["DRAFT", "PENDING"],
+    "finalStatuses": ["PAID", "VALIDATED"]
+  },
+  "detection": {
+    "tolerancePct": 10,
+    "toleranceDays": 10,
+    "kFactor": 3.5
+  },
+  "schedule": {
+    "scheduleMode": "MANUAL",
+    "cronExpression": "0 0 2 * * ?",
+    "intervalMinutes": 15
+  },
+  "importStartDate": "",
+  "importEndDate": ""
+}

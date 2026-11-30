@@ -1,0 +1,8 @@
+{
+  "_docs": "Tenant auto-create file for the AskGo connector. Upload it on the wizard's Tenants step via « Importer fichier » (NOT the connector import). Each entry with username+password auto-creates the platform tenant (idempotent — an existing username is reused), links it to the connector by id, and marks it active. `id` must equal the connector's externalTenantId (inami/ordi/kce). Passwords are used once to create the login and are never stored in the connector config. Change these before any real use.",
+  "tenants": [
+    { "id": "inami", "label": "INAMI", "username": "inami", "password": "Inami#2026" },
+    { "id": "ordi",  "label": "Ordi",  "username": "ordi",  "password": "Ordi#2026" },
+    { "id": "kce",   "label": "KCE",   "username": "kce",   "password": "Kce#2026" }
+  ]
+}

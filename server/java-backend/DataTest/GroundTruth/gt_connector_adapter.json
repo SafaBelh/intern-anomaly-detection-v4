@@ -1,0 +1,118 @@
+{
+  "_docs": {
+    "about": "GroundTruth in the CONTRACT-ADAPTER WORKBENCH style (the simple-ERP counterpart of inami_connector.json). Same gt_source DB, same expected results (GROUND_TRUTH.md) — but each pipeline is ONE natural SELECT + clicked roles instead of the legacy tables/joins/fieldMappings blocks of gt_connector.json. Import, press Exécuter on each pipeline to see the grid with roles pre-assigned, Save, create the platform tenant for external id 'groundtruth', deploy.",
+    "compare": "gt_connector.json (legacy guided mapping: 6 join objects + 9 field mappings + userFields) vs this file (one 8-line SELECT + roles). Same engine behavior.",
+    "statuses": "factures: BROUILLON=provisoire, COMPTABILISE/COMPTABILISE_CMD=final, ANNULE=rejeté (never imported). commandes: EN_COURS=provisoire (engagé ouvert), LIVRE=final (engagé livré), ANNULE=rejeté.",
+    "tenant": "gt_source is a SHARED-style source: rows carry tenant_id. The tenant ROLE is assigned to that column and the engine binds the tenant's external id around the SELECT."
+  },
+  "identity": {
+    "name": "GroundTruth Adapter",
+    "connectorType": "ERP",
+    "authType": "NONE",
+    "logo": "GA",
+    "color": "#2D7D6F",
+    "description": "GroundTruth via l'atelier SQL de contrat (démo ERP simple)"
+  },
+  "connection": {
+    "type": "jdbc",
+    "jdbcUrl": "jdbc:postgresql://localhost:5432/gt_source",
+    "jdbcUsername": "postgres",
+    "jdbcPassword": "@Heisbytheriver123",
+    "jdbcDriverClassName": "org.postgresql.Driver"
+  },
+  "tenantMatching": {
+    "platformTenantField": "tenant_id",
+    "externalTenantIdColumn": "tenant_id",
+    "externalTenantFilter": "groundtruth"
+  },
+  "pipelines": {
+    "facture": {
+      "enabled": true,
+      "recordType": "INVOICE",
+      "enabledChecks": ["AMOUNT", "MISSING", "DUPLICATE"],
+      "adapterSql": "select f.facture_id, f.invoice_date, f.amount, f.status, f.tenant_id,\n       cc.centre_code, a.article_code, s.name as fournisseur,\n       d.division_name, af.family_name, sc.category_name\nfrom factures f\n  left join cost_centres cc on cc.centre_id = f.centre_id\n  left join divisions d on d.division_id = cc.division_id\n  left join articles a on a.article_id = f.article_id\n  left join article_families af on af.family_id = a.family_id\n  left join suppliers s on s.supplier_id = f.supplier_id\n  left join supplier_categories sc on sc.category_id = s.category_id",
+      "roles": {
+        "key": "facture_id",
+        "date": "invoice_date",
+        "amount": "amount",
+        "status": "status",
+        "tenant": "tenant_id"
+      },
+      "statusMap": {
+        "BROUILLON": "PROVISIONAL",
+        "COMPTABILISE": "FINAL",
+        "COMPTABILISE_CMD": "FINAL",
+        "ANNULE": "REJECTED"
+      },
+      "dimLabels": {
+        "centre_code": "centre",
+        "article_code": "article",
+        "division_name": "division",
+        "family_name": "famille",
+        "category_name": "catégorie fournisseur"
+      },
+      "groupBy": ["centre_code", "article_code"],
+      "budgetPointer": ["centre_code", "article_code"],
+      "tolerance": { "tolerancePct": 10, "kFactor": 3.5 },
+      "schedule": { "mode": "MANUAL" }
+    },
+    "commande": {
+      "enabled": true,
+      "recordType": "COMMANDE",
+      "enabledChecks": ["VOLUME", "TOO_MANY"],
+      "adapterSql": "select c.commande_id, c.order_date, c.amount, c.status, c.tenant_id,\n       cc.centre_code, a.article_code, s.name as fournisseur\nfrom commandes c\n  left join cost_centres cc on cc.centre_id = c.centre_id\n  left join articles a on a.article_id = c.article_id\n  left join suppliers s on s.supplier_id = c.supplier_id",
+      "roles": {
+        "key": "commande_id",
+        "date": "order_date",
+        "amount": "amount",
+        "status": "status",
+        "tenant": "tenant_id"
+      },
+      "statusMap": {
+        "EN_COURS": "PROVISIONAL",
+        "LIVRE": "FINAL",
+        "ANNULE": "REJECTED"
+      },
+      "dimLabels": {
+        "centre_code": "centre",
+        "article_code": "article"
+      },
+      "groupBy": ["centre_code", "article_code"],
+      "budgetPointer": ["centre_code", "article_code"],
+      "tolerance": { "tolerancePct": 10, "kFactor": 3.5 },
+      "schedule": { "mode": "MANUAL" }
+    }
+  },
+  "customPipelines": [],
+  "budget": {
+    "enabled": true,
+    "mode": "BY_AXES",
+    "budgetSource": {
+      "adapterSql": "select b.centre_code, b.article_code, b.fiscal_year, b.allocated_amount, b.tenant_id\nfrom budgets b",
+      "allocatedAmountColumn": "allocated_amount",
+      "yearColumn": "fiscal_year",
+      "tenantColumn": "tenant_id",
+      "dateMode": "YEAR_COLUMN",
+      "fiscalYearStartMonth": 1,
+      "fiscalSourceMode": "MANUAL"
+    },
+    "axes": [
+      { "key": "centre", "label": "centre", "budgetColumn": "centre_code", "type": "string" },
+      { "key": "article", "label": "article", "budgetColumn": "article_code", "type": "string" }
+    ],
+    "consumptionSources": [],
+    "formula": { "mode": "DEFAULT", "includeOrders": false, "includeFactures": true },
+    "forecast": { "defaultTargetDateMode": "END_OF_YEAR", "seasonalityMode": "SERIES" }
+  },
+  "tenants": [
+    {
+      "externalTenantId": "groundtruth",
+      "label": "GroundTruth Co",
+      "active": false,
+      "platformTenantId": null,
+      "platformTenantName": null,
+      "storageMode": "shared",
+      "database": { "jdbcUrl": "", "jdbcUsername": "", "jdbcPassword": "" }
+    }
+  ]
+}

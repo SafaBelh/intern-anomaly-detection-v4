@@ -1,0 +1,94 @@
+/* 
+   Design tokens — the single source of truth for colours, radii, shadows and
+   typography. Values mirror src/constants/colors.js (the JS-side source) and the
+   global utility styles. Reference these as var(--…) from CSS Modules and from
+   global.css so colours are never hardcoded inline again.
+ */
+:root {
+  /* Brand Accent */
+  --color-brand: #d94f3d;
+  --color-brand-hover: #c44030;
+  --color-brand-light: #f2a49f;
+  --color-brand-pale: #fdf1f0;
+
+  /* Red Compatibility Aliases */
+  --color-red: var(--color-brand);
+  --color-red-mid: var(--color-brand-hover);
+  --color-red-light: var(--color-brand-light);
+  --color-red-pale: var(--color-brand-pale);
+
+  /* Neutrals (10 steps) */
+  --color-grey-50: #fbfbfc;
+  --color-grey-100: #f2f3f5;
+  --color-grey-200: #e6e8eb;
+  --color-grey-300: #d7dbdf;
+  --color-grey-400: #b0b8c0;
+  --color-grey-500: #5f6773;
+  --color-grey-600: #525761;
+  --color-grey-700: #484f56;
+  --color-grey-800: #303539;
+  --color-grey-900: #1c1e21;
+  --color-white: #ffffff;
+
+  /* Semantic Colors */
+  --color-success: #15803d; 
+  --color-success-bg: #edf7f3;
+  --color-success-border: #cce8dc;
+  
+  --color-warning: #b45309; 
+  --color-warning-bg: #fef3c7;
+  --color-warning-border: #fde68a;
+  
+  --color-danger: #b91c1c; 
+  --color-danger-bg: #fee2e2;
+  --color-danger-border: #fca5a5;
+
+  /* Extended Status Palette */
+  --color-info: #3b82f6;
+  --color-purple: #8b5cf6;
+  --color-teal: #14b8a6;
+  --color-pink: #ec4899;
+  --color-orange: #f97316;
+
+  /* Surfaces */
+  --color-bg: #f5f6f8;
+  --color-card-bg: #ffffff;
+  --color-glass: #ffffff;
+  --color-glass-border: rgba(229, 231, 235, 0.95);
+
+  /* Radii */
+  --radius-card: 12px;
+  --radius-element: 8px;
+  --radius-pill: 999px;
+
+  /* Radii Compatibility Aliases */
+  --radius-sm: var(--radius-element);
+  --radius-md: var(--radius-card);
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* Shadows (Resting and Raised) */
+  --shadow-resting: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02), inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-raised: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-card-sm: 0 2px 12px rgba(0, 0, 0, 0.05);
+  --shadow-hover: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --shadow-primary: 0 6px 20px rgba(217, 79, 61, 0.28);
+
+  /* Typography */
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-title: "Instrument Serif", serif;
+  --font-mono: var(--font-sans);
+  --font-serif: var(--font-sans);
+  
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 28px;
+  --font-size-xxl: 36px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+}

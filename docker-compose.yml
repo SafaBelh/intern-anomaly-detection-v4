@@ -1,0 +1,89 @@
+# All configuration lives in ONE file: server/.env (copy it from server/.env.example).
+# Start the stack with:
+#     docker compose --env-file ./server/.env up -d
+# (There is intentionally no .env in the repo root — server/.env is the single source.)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-anomaly_db}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # On first boot: create + load the askgo SOURCE db (3 clients) next to anomaly_db.
+      - ./docker/pg-init:/docker-entrypoint-initdb.d:ro
+      - ./server/java-backend/DataTest/AskGo/askgo_pgadmin.sql:/askgo/askgo_pgadmin.sql:ro
+      # ...and the GroundTruth SOURCE db (gt_source) — base history only, see 20-groundtruth.sh.
+      - ./server/java-backend/DataTest/GroundTruth/gt_source.sql:/seed/groundtruth/gt_source.sql:ro
+    ports:
+      - "${DB_HOST_PORT:-5432}:5432"   # host port; set DB_HOST_PORT if 5432 is taken
+    healthcheck:
+      # -h 127.0.0.1 forces a TCP check: during first-boot init (loading askgo) Postgres runs a
+      # socket-only temp server, so a socket check reports "ready" before the backend can connect.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-anomaly_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 180s   # first boot loads the ~37 MB askgo dump
+
+  # Oracle askgo SOURCE db — to test the connector against an Oracle ERP source.
+  # First boot auto-runs oracle/01_schema.sql + oracle/02_data.sql (run csv_to_oracle.py to
+  # regenerate 02_data.sql from the CSVs). Connector jdbcUrl: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+  # (from the backend container) or //localhost:1521/FREEPDB1 (from your host). user/pass = askgo/askgo.
+  oracle:
+    image: gvenzl/oracle-free:slim-faststart
+    profiles: ["oracle"]   # optional — start with: --profile oracle
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-oracle}
+      APP_USER: ${ORACLE_USER:-askgo}
+      APP_USER_PASSWORD: ${ORACLE_USER_PASSWORD:-askgo}
+    volumes:
+      - oracledata:/opt/oracle/oradata
+      - ./server/java-backend/DataTest/AskGo/oracle:/container-entrypoint-initdb.d:ro
+    ports:
+      - "1521:1521"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 180s
+
+  backend:
+    build: ./server/java-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-anomaly_db}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_SECRET_CONFIGURED: "true"
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      PYTHON_ENGINE_REQUIRED: ${PYTHON_ENGINE_REQUIRED:-true}
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+
+  frontend:
+    build: ./client
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
+  oracledata:
+  uploads:

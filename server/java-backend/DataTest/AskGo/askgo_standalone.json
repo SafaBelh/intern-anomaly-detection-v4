@@ -1,0 +1,50 @@
+{
+  "_docs": {
+    "about": "Ready-to-import STANDALONE pipeline preset for the unified `askgo` DB. Import it via the pipelines 'Importer un JSON' assistant — the create form opens fully pre-filled, then Save.",
+    "scope": "A standalone pipeline is single-tenant, so this preset monitors ONE client at a time: the adapter SQL filters `l.tenant_id = 'inami'`. Change that literal to 'ordi' or 'kce' (and the name) to onboard the other clients as separate standalone pipelines.",
+    "grain": "The monitored document is one invoice LINE (epfdet) joined to its header (epftet); amount + budget pointer live on the line, date + supplier on the header. Every JOIN is tenant-scoped so ids can't collide across clients.",
+    "statuses": "EPFINTSTA: 40 & 50 = final, 10 = provisional, 90 = rejected (never imported)."
+  },
+  "name": "AskGo INAMI — Factures (standalone)",
+  "recordType": "INVOICE",
+  "description": "Pipeline autonome sur la base askgo, client INAMI (lignes de facture epfdet ⋈ epftet).",
+  "enabledChecks": ["AMOUNT", "MISSING", "DUPLICATE", "VOLUME", "TOO_MANY"],
+  "connection": {
+    "type": "jdbc",
+    "jdbcDriver": "PostgreSQL",
+    "jdbcUrl": "jdbc:postgresql://localhost:5432/askgo",
+    "jdbcUser": "postgres",
+    "jdbcPass": "@Heisbytheriver123"
+  },
+  "adapterSql": "select l.serepfdet, h.facdat, l.locbruliq, h.epfintsta, l.tenant_id,\n       l.sercbu, l.serart, l.sernat, t.tienom1 as fournisseur\nfrom epfdet l\n  join epftet h on h.serepftet = l.serepftet and h.tenant_id = l.tenant_id\n  left join tiers t on t.sercpttie = h.sercpttie and t.tenant_id = h.tenant_id\nwhere l.tenant_id = 'inami'",
+  "roles": {
+    "key": "serepfdet",
+    "date": "facdat",
+    "amount": "locbruliq",
+    "status": "epfintsta"
+  },
+  "fieldMappings": {
+    "date": "facdat",
+    "amount": "locbruliq",
+    "status": "epfintsta"
+  },
+  "sourceKeyColumn": "serepfdet",
+  "importStatusColumn": "epfintsta",
+  "groupByCols": ["sercbu", "serart"],
+  "statusWorkflow": {
+    "provisionalStatuses": ["10"],
+    "finalStatuses": ["40", "50"]
+  },
+  "detection": {
+    "tolerancePct": 10,
+    "toleranceDays": 10,
+    "kFactor": 3.5
+  },
+  "schedule": {
+    "scheduleMode": "MANUAL",
+    "cronExpression": "0 0 2 * * ?",
+    "intervalMinutes": 15
+  },
+  "importStartDate": "",
+  "importEndDate": ""
+}

@@ -1,0 +1,8 @@
+{
+  "clean": {"group_key": "10|100", "base_amount": 5000, "count": 20},
+  "noisy": {"group_key": "10|100", "base_amount": 5000, "count": 20, "outliers": [10000, 11000]},
+  "two_regime": {"group_key": "20|200", "regimes": [{"amount": 1000, "count": 10}, {"amount": 5000, "count": 10}]},
+  "seasonal": {"group_key": "20|200", "monthly_amounts": [100, 1000, 100, 1000, 100, 1000, 100, 1000, 100, 1000, 100, 1000], "years": 2},
+  "low_volume": {"group_key": "30|300", "base_amount": 500, "count": 10},
+  "high_cv": {"group_key": "30|400", "amounts": [100, 1000, 100, 1000, 100, 1000, 100, 1000, 100, 1000, 100, 1000, 100, 1000, 100]}
+}

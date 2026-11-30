@@ -1,0 +1,212 @@
+{
+  "_docs": {
+    "about": "AskGo — one JDBC connector over the unified `askgo` DB that holds THREE real clients (INAMI + Ordi + KCE) in shared INAMI-shaped tables, separated by tenant_id. Import this via the assistant, review, then deploy the 3 tenants.",
+    "multitenant": "tenantMatching.externalTenantIdColumn = tenant_id and each pipeline's roles.tenant = tenant_id. externalTenantFilter is LEFT BLANK so the engine splits rows per tenant by that column instead of importing a single tenant. The tenants[] list carries the 3 external ids (inami/ordi/kce) to link to platform tenants.",
+    "noLeak": "Every JOIN in the adapter SQL is tenant-scoped (… AND a.tenant_id = b.tenant_id). Because header/line/supplier ids can collide across the 3 clients, the tenant_id predicate is what keeps a document, its supplier and its budget line inside one client.",
+    "grain": "The monitored document is one invoice LINE (epfdet). Supplier + date come from the header (epftet); amount + budget pointer live on the line. Grain = epfdet ⋈ epftet, exactly like real INAMI.",
+    "orders": "Only INAMI has orders (epctet/epcdet); Ordi and KCE have none, so the commande pipeline simply yields rows for INAMI only.",
+    "budget": "Allocation @ pernum=12 (year-end ceiling); summing every period overcounts. The allocation COLUMN differs per client: INAMI & KCE post to MNT02+MNT04+MNT05+MNT06, Ordi posts to MNT12/MNT14/MNT15. The budgetSource SQL uses the INAMI/KCE sum and falls back to MNT14 (Ordi) when that sum is 0 — VERIFY per tenant in the budget step. Aligns to consumption by axis NAME: budget columns are PTRCLE1/PTRCLE2, invoice lines are SERCBU/SERART. NOTE: INAMI's raw budget totals are inflated (~200 B€) — a known INAMI data-quality issue, not an engine bug (see GroundTruthInami).",
+    "statuses": "EPFINTSTA/EPCINTSTA: 40 & 50 = FINAL, 90 = REJECTED (never imported), else PROVISIONAL.",
+    "dataAge": "Real data is OLD (Ordi from 2009, INAMI from 2013, KCE from 2015). This connector bounds every pipeline import to 2021-01-01 .. 2025-12-31 (last ~4 years) via importStartDate/importEndDate; widen or narrow per pipeline/tenant as needed.",
+    "autoTenants": "To auto-create the 3 platform tenants (instead of creating them one-by-one in the Tenants view): on the wizard’s Tenants step click « Importer fichier » and pick askgo_tenants.json — it creates inami/ordi/kce with a username+password, links them to this connector and marks them active. Then Save + Deploy. Credentials live ONLY in that file (never in this connector config); change them before any real use.",
+    "widgets": "authentication.publicKey below is ALREADY filled with the demo ERP's key (widget-demo/keys/public.pem). To test the 3 widgets: run `node widget-demo/sign-and-serve.mjs` with WIDGET_ISSUER=askgo and WIDGET_EXTERNAL_ID=inami (its private key matches this publicKey), deploy the inami tenant + an invoice pipeline, then open http://localhost:5500. Each token carries its own externalId, so inami's token can only ever see inami's data. If you regenerate the demo keys, replace publicKey here."
+  },
+  "identity": {
+    "name": "AskGo (INAMI + Ordi + KCE)",
+    "connectorType": "ERP",
+    "authType": "JWT_PUBLIC_KEY",
+    "logo": "AG",
+    "color": "#3B5BDB",
+    "description": "3 vrais clients (INAMI, Ordi, KCE) au format réel INAMI dans une seule base, séparés par tenant_id"
+  },
+  "authentication": {
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmRQAM3AvYNWo2RmQvURS\nhJSlgCvNVm6TQ2az8yd8qk9WUSWxqBcCnLYsRmkJ7/rv4zLCht3ngOl+ecM5dZhY\nHU2H9GKk4HwCwI5L1C9Iord6Dsn1Xsg5bpFHM3Jkoa+uWDwF9Ze0269WkmbGQB80\nft4DVhUauGXqO3cLcQPTKiu/5E9yQIaEB68Owwa5EK2uwQDwLCcNPFxCbzgpXWd5\nH+l0r8TTrqARuIVkulwGecSYPg0+0sKAI1tVVyRFbG6v9KIHFHPSsoGckgt2AC5X\n3/VzviShillgzjbTmeIdlFNc/pcrQW5xWCdh5JqFzx7dDYKRQqjIlZJK1PHDLyPJ\nYQIDAQAB\n-----END PUBLIC KEY-----",
+    "issuer": "askgo",
+    "audience": "anomalyiq-widgets",
+    "kid": "",
+    "algorithm": "RS256"
+  },
+  "connection": {
+    "type": "jdbc",
+    "jdbcUrl": "jdbc:postgresql://localhost:5432/askgo",
+    "jdbcUsername": "postgres",
+    "jdbcPassword": "@Heisbytheriver123",
+    "jdbcDriverClassName": "org.postgresql.Driver"
+  },
+  "tenantMatching": {
+    "platformTenantField": "tenant_id",
+    "externalTenantIdColumn": "tenant_id",
+    "externalTenantFilter": ""
+  },
+  "pipelines": {
+    "facture": {
+      "enabled": true,
+      "recordType": "INVOICE",
+      "enabledChecks": [
+        "AMOUNT",
+        "MISSING",
+        "DUPLICATE"
+      ],
+      "adapterSql": "select l.serepfdet, h.facdat, l.locbruliq, h.epfintsta, l.tenant_id,\n       l.sercbu, l.serart, l.sernat, t.tienom1 as fournisseur\nfrom epfdet l\n  join epftet h on h.serepftet = l.serepftet and h.tenant_id = l.tenant_id\n  left join tiers t on t.sercpttie = h.sercpttie and t.tenant_id = h.tenant_id",
+      "roles": {
+        "key": "serepfdet",
+        "date": "facdat",
+        "amount": "locbruliq",
+        "status": "epfintsta",
+        "tenant": "tenant_id"
+      },
+      "statusMap": {
+        "10": "PROVISIONAL",
+        "40": "FINAL",
+        "50": "FINAL",
+        "90": "REJECTED"
+      },
+      "dimLabels": {
+        "sercbu": "centre",
+        "serart": "article",
+        "sernat": "nature",
+        "fournisseur": "fournisseur"
+      },
+      "groupBy": [
+        "sercbu",
+        "serart"
+      ],
+      "budgetPointer": [
+        "sercbu",
+        "serart"
+      ],
+      "tolerance": {
+        "tolerancePct": 10,
+        "kFactor": 3.5
+      },
+      "schedule": {
+        "mode": "MANUAL"
+      },
+      "importStartDate": "2021-01-01",
+      "importEndDate": "2025-12-31"
+    },
+    "commande": {
+      "enabled": true,
+      "recordType": "COMMANDE",
+      "enabledChecks": [
+        "VOLUME",
+        "TOO_MANY"
+      ],
+      "adapterSql": "select l.serepcdet, h.epcdat, l.locbrumnt, h.epcintsta, l.tenant_id,\n       l.sercbu, l.serart, l.sernat\nfrom epcdet l\n  join epctet h on h.serepctet = l.serepctet and h.tenant_id = l.tenant_id",
+      "roles": {
+        "key": "serepcdet",
+        "date": "epcdat",
+        "amount": "locbrumnt",
+        "status": "epcintsta",
+        "tenant": "tenant_id"
+      },
+      "statusMap": {
+        "10": "PROVISIONAL",
+        "40": "FINAL",
+        "50": "FINAL",
+        "90": "REJECTED"
+      },
+      "dimLabels": {
+        "sercbu": "centre",
+        "serart": "article",
+        "sernat": "nature"
+      },
+      "groupBy": [
+        "sercbu",
+        "serart"
+      ],
+      "budgetPointer": [
+        "sercbu",
+        "serart"
+      ],
+      "tolerance": {
+        "tolerancePct": 10,
+        "kFactor": 3.5
+      },
+      "schedule": {
+        "mode": "MANUAL"
+      },
+      "importStartDate": "2021-01-01",
+      "importEndDate": "2025-12-31"
+    }
+  },
+  "customPipelines": [],
+  "budget": {
+    "enabled": true,
+    "mode": "BY_AXES",
+    "budgetSource": {
+      "adapterSql": "select b.ptrcle1, b.ptrcle2, b.budexe,\n       case when (coalesce(nullif(b.mnt02,'')::numeric,0)+coalesce(nullif(b.mnt04,'')::numeric,0)+coalesce(nullif(b.mnt05,'')::numeric,0)+coalesce(nullif(b.mnt06,'')::numeric,0)) <> 0\n            then (coalesce(nullif(b.mnt02,'')::numeric,0)+coalesce(nullif(b.mnt04,'')::numeric,0)+coalesce(nullif(b.mnt05,'')::numeric,0)+coalesce(nullif(b.mnt06,'')::numeric,0))\n            else coalesce(nullif(b.mnt14,'')::numeric,0) end as alloue,\n       b.tenant_id\nfrom budget b\nwhere b.pernum = '12'",
+      "allocatedAmountColumn": "alloue",
+      "yearColumn": "budexe",
+      "tenantColumn": "tenant_id",
+      "dateMode": "YEAR_COLUMN",
+      "fiscalYearStartMonth": 1,
+      "fiscalSourceMode": "MANUAL"
+    },
+    "axes": [
+      {
+        "key": "centre",
+        "label": "centre",
+        "budgetColumn": "ptrcle1",
+        "type": "string"
+      },
+      {
+        "key": "article",
+        "label": "article",
+        "budgetColumn": "ptrcle2",
+        "type": "string"
+      }
+    ],
+    "consumptionSources": [],
+    "formula": {
+      "mode": "DEFAULT",
+      "includeOrders": false,
+      "includeFactures": true
+    },
+    "forecast": {
+      "defaultTargetDateMode": "END_OF_YEAR",
+      "seasonalityMode": "SERIES"
+    }
+  },
+  "tenants": [
+    {
+      "externalTenantId": "inami",
+      "label": "INAMI",
+      "active": false,
+      "platformTenantId": null,
+      "platformTenantName": null,
+      "storageMode": "shared",
+      "database": {
+        "jdbcUrl": "",
+        "jdbcUsername": "",
+        "jdbcPassword": ""
+      }
+    },
+    {
+      "externalTenantId": "ordi",
+      "label": "Ordi",
+      "active": false,
+      "platformTenantId": null,
+      "platformTenantName": null,
+      "storageMode": "shared",
+      "database": {
+        "jdbcUrl": "",
+        "jdbcUsername": "",
+        "jdbcPassword": ""
+      }
+    },
+    {
+      "externalTenantId": "kce",
+      "label": "KCE",
+      "active": false,
+      "platformTenantId": null,
+      "platformTenantName": null,
+      "storageMode": "shared",
+      "database": {
+        "jdbcUrl": "",
+        "jdbcUsername": "",
+        "jdbcPassword": ""
+      }
+    }
+  ]
+}

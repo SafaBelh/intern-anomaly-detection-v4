@@ -1,0 +1,49 @@
+# Build output
+**/target/
+**/build/
+**/dist/
+*.class
+
+# Dependencies
+**/node_modules/
+
+# Env & secrets (committed template is .env.example)
+.env
+**/.env
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# graphify transient cache
+graphify-out/cache/
+
+# Claude Code settings (local tooling, not part of the product)
+.claude/
+
+# Presentation / product docs — not for the repo
+docs/product/
+
+# Python bytecode cache
+**/__pycache__/
+
+# Docs & Graphiphy
+graphify-out/
+docs/codex/
+docs/
+.scannerwork/
+sonar-project.properties
+LATEST_SONAR_REPORT.md
+CLAUDE.md
+*.log
+
+# Explainer videos and their source (large media, kept out of the repo)
+docs/explainer/
+
+# Quickstart walkthrough videos (large, kept local)
+DOCUMENTATION/**/*.webm
+
+# Old documentation archive — local only
+DOCUMENTATION/_archive/

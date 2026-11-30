@@ -1,0 +1,11 @@
+supplier_code,supplier_name,category
+SUP001,North IT Services,IT
+SUP002,Eastern Tech Solutions,IT
+SUP003,Central IT Partners,IT
+SUP004,Summit Consulting Group,CONSULTING
+SUP005,Apex Advisory Ltd,CONSULTING
+SUP006,CleanCo Facilities,FACILITIES
+SUP007,BrightSpace Maintenance,FACILITIES
+SUP008,SafeGuard Property Svcs,FACILITIES
+SUP009,CityPower Utilities,UTILITIES
+SUP010,AquaFlow Water Co,UTILITIES
