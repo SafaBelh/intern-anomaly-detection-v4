@@ -1,79 +1,42 @@
-# Explorer Feature
+# explorer — chercher et consulter les documents
 
-## Role
+## En bref
 
-The explorer feature lets users search and inspect normalized documents. It also supports manual document entry and OCR-assisted extraction for cases where a record must be reviewed or created outside the normal connector pipeline.
+L'Explorer est un tableau pour chercher et consulter les documents d'un tenant. Il permet aussi d'ajouter un document à la main, avec une aide qui propose les valeurs à partir d'un fichier.
 
-## Beginner Mental Model
-
-Explorer is a spreadsheet-like investigation screen for backend-normalized documents. It is not the place where connector rules are defined; it is the place where users inspect what the connector and pipeline produced.
-
-## Main Flow
+## Schéma
 
 ```mermaid
-flowchart TD
-  User[User opens Explorer] --> View[ExplorerView.jsx]
-  View --> Toolbar[ExplorerToolbar.jsx]
-  View --> Documents[documents feature/API]
-  Documents --> Table[ExplorerDocumentTable.jsx]
-  User --> Manual[ManualDocumentModal.jsx]
-  Manual --> OCR[ocrExtraction.js]
+flowchart LR
+  V["ExplorerView.jsx"] --> TB["ExplorerToolbar.jsx<br/>recherche, filtres"]
+  V --> D["module documents"] --> T["ExplorerDocumentTable.jsx"]
+  V --> M["ManualDocumentModal.jsx"] --> O["ocrExtraction.js"]
 ```
 
-## Folder Map
+## Fichiers clés
+
+| Fichier | Rôle |
+|---|---|
+| `pages/ExplorerView.jsx` | La page : filtres et tableau |
+| `pages/ExplorerToolbar.jsx` | Recherche, filtres, actions |
+| `pages/ExplorerDocumentTable.jsx` | Le tableau des documents |
+| `pages/explorerRecordUtils.js` | Prépare chaque ligne pour l'affichage |
+| `components/ManualDocumentModal.jsx` | Ajout manuel d'un document |
+| `components/ocrExtraction.js` | Propose les champs à partir d'un fichier |
+| `model/ExplorerConstants.js` | Constantes de l'écran |
+
+## Comment ça marche
+
+- Les documents viennent du module `documents`.
+- Chaque ERP peut avoir des champs en plus différents : le tableau les affiche s'ils existent.
+- Les valeurs proposées à partir d'un fichier sont vérifiées par la personne avant l'enregistrement.
+
+## Exemple
 
 ```txt
-explorer/
-  components/   Manual document modal and OCR extraction helpers
-  model/        Explorer constants
-  pages/        Route view, toolbar, table, row utilities
+Recherche du fournisseur SUP-778
+→ les documents du tenant s'affichent
+→ ouverture de la facture F-2026-0031 : montant, date, statut + champs de l'ERP
 ```
 
-## Important Files
-
-| File | Responsibility |
-|---|---|
-| `pages/ExplorerView.jsx` | Route-level screen and local filter/table state. |
-| `pages/ExplorerToolbar.jsx` | Search, filter, and action controls. |
-| `pages/ExplorerDocumentTable.jsx` | Document table rendering. |
-| `pages/explorerRecordUtils.js` | Converts records into display-safe values. |
-| `components/ManualDocumentModal.jsx` | Modal for manually entering or reviewing a document. |
-| `components/ocrExtraction.js` | OCR helper logic for extracting fields from text. |
-| `model/ExplorerConstants.js` | Constants used by Explorer screens. |
-
-## Key Concepts
-
-| Concept | Meaning |
-|---|---|
-| Normalized document | Backend document shaped from ERP-specific rows. |
-| Manual document | User-entered record for exceptional or test workflows. |
-| OCR extraction | Helper that proposes values from a scanned/text document. |
-| Display row | UI-safe row created from backend fields and extra fields. |
-
-## Illustrative Example (Not Hardcoded)
-
-The following values are examples only. They explain a user flow; do not hardcode supplier or document ids.
-
-```txt
-User searches supplier SUP-778.
-Explorer loads documents for the current tenant.
-User opens invoice F-2026-0031.
-The table shows normalized amount/date/status plus ERP-specific extra fields.
-```
-
-## Pitfalls
-
-- Do not duplicate document fetching logic already owned by `features/documents`.
-- Do not assume every document has the same ERP-specific extra fields.
-- OCR output is a helper proposal, not trusted source data.
-
-## Verification
-
-Run from the frontend project root, meaning the directory that contains the root frontend README:
-
-```powershell
-npm run build
-npx eslint src
-```
-
-Manual check: open Explorer, apply search/filter, inspect a row with extra fields, and open the manual document modal.
+Documentation complète : [DOCUMENTATION/08-document](../../../../DOCUMENTATION/08-document/).

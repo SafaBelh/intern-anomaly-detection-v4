@@ -1,99 +1,53 @@
-# Auth Feature
+# auth — la connexion et la session
 
-## Role
+## En bref
 
-The auth feature owns login UI and normalized session state. It cooperates with `src/shared/api` for token storage, automatic refresh, and tenant headers.
+Ce module gère l'écran de connexion et la session. Il répond à trois questions : qui est connecté, avec quel rôle, et sur quel tenant.
 
-## Beginner Mental Model
-
-Auth answers three questions for the UI: who is connected, what role do they have, and which tenant context are they working in?
-
-## Login Flow
+## Schéma
 
 ```mermaid
 sequenceDiagram
-  participant User
-  participant Login as LoginScreen.jsx
-  participant API as authApi.js
-  participant Backend as /auth/login
-  participant Store as authSlice
-  User->>Login: enter credentials
-  Login->>API: loginRequest(credentials)
-  API->>Backend: POST /auth/login
-  Backend-->>API: token + user
-  API-->>Login: session payload
-  Login->>Store: sessionSynced
+  participant U as Utilisateur
+  participant L as LoginScreen.jsx
+  participant B as POST /auth/login
+  participant S as authSlice
+  U->>L: identifiant + mot de passe
+  L->>B: connexion
+  B-->>L: jeton + utilisateur
+  L->>S: session enregistrée
 ```
 
-## Token Refresh Flow
+Après un `401`, `apiClient` appelle `POST /auth/refresh` puis relance la requête. Si le rafraîchissement échoue, la session est vidée.
 
-```mermaid
-flowchart TD
-  Request[API request] --> ApiClient[apiClient]
-  ApiClient --> Backend[Backend]
-  Backend --> Unauthorized[401]
-  Unauthorized --> Refresh[POST /auth/refresh]
-  Refresh --> Retry[Retry original request]
-  Refresh --> Clear[Clear session if refresh fails]
-```
+## Fichiers clés
 
-## Folder Map
+| Fichier | Rôle |
+|---|---|
+| `api/authApi.js` | Appel `POST /auth/login` |
+| `model/authSlice.js` | La session (jeton, utilisateur) |
+| `model/authSelectors.js` | Lecture de la session |
+| `model/useSession.js` | Rôles et tenant actif, prêts pour les composants |
+| `pages/LoginScreen.jsx` | Le formulaire de connexion |
+
+## Comment ça marche
+
+| Rôle | En clair |
+|---|---|
+| `engine_admin` | Admin de la plateforme. Peut consulter un tenant via `adminTenantId` |
+| `tenant_admin` | Admin d'un tenant |
+| `sso` | Lecture seule dans l'interface |
+
+- Le jeton et l'en-tête `Authorization` sont gérés uniquement par `apiClient`.
+- Le rôle se lit avec `useSession()`.
+
+## Exemple
 
 ```txt
-auth/
-  api/      Login request wrapper
-  model/    Session slice, selectors, normalized useSession hook
-  pages/    Login screen
-  utils/    Auth-only utility placeholder
+L'admin choisit le tenant « Clinique Nord »
+→ adminTenantId = tenant-123
+→ apiClient envoie X-Tenant-ID: tenant-123
+→ le backend renvoie les données de ce tenant
 ```
 
-## Important Files
-
-| File | Responsibility |
-|---|---|
-| `api/authApi.js` | Calls `POST /auth/login`. |
-| `model/authSlice.js` | Initializes auth state from stored session and syncs token/user. |
-| `model/authSelectors.js` | Central auth selectors. |
-| `model/useSession.js` | Normalizes roles and active tenant/partner data for UI components. |
-| `pages/LoginScreen.jsx` | Login form and submit behavior. |
-| `pages/LoginScreen.module.css` | Login page styling. |
-| `utils/README.md` | Notes where future auth-only utilities belong. |
-
-## Key Concepts
-
-| Concept | Meaning |
-|---|---|
-| `engine_admin` | Platform administrator. Can impersonate tenant scope through `adminTenantId`. |
-| `tenant_admin` | Tenant administrator. Uses backend tenant scope directly. |
-| `sso` | SSO viewer-like role in this UI; administrative controls are disabled. |
-| `apiClient` | Shared Axios instance that attaches token, refreshes token, and sends `X-Tenant-ID` for engine admins. |
-
-## Illustrative Example (Not Hardcoded)
-
-The following values are examples only. They explain tenant impersonation; do not hardcode tenant ids or role assumptions.
-
-```txt
-User is engine admin.
-User selects tenant "Clinique Nord".
-Feature API passes adminTenantId=tenant-123.
-apiClient turns that into X-Tenant-ID: tenant-123.
-Backend returns tenant-scoped documents and alerts.
-```
-
-## Pitfalls
-
-- Do not store tokens directly in feature components.
-- Do not manually add `Authorization` headers outside `apiClient`.
-- Do not infer role from the route. Use `useSession()` or selectors.
-- SSO users are not full admins in this UI even if they can authenticate successfully.
-
-## Verification
-
-Run from the frontend project root, meaning the directory that contains the root frontend README:
-
-```powershell
-npm run build
-npx eslint src
-```
-
-Manual check: log in as tenant admin and engine admin, then verify tenant-scoped requests still work after a token refresh.
+Documentation complète : [DOCUMENTATION/03-auth](../../../../DOCUMENTATION/03-auth/).

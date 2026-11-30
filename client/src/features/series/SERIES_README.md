@@ -1,90 +1,49 @@
-# Series Feature
+# series — les séries et leur profil
 
-## Role
+## En bref
 
-The series feature lets users inspect statistical baselines created by pipelines. Series explain normal rhythm, amounts, seasonality, forecast, and detail data for a supplier, budget pointer, or configured grouping.
+Une série est le profil « normal » d'un groupe de documents : son rythme, son montant moyen, sa saisonnalité. Cet écran liste les séries et ouvre le détail de chacune.
 
-## Beginner Mental Model
-
-A series is a normal-behavior profile. If a supplier usually sends one invoice per month around 10,000 EUR, that pattern becomes a series. Future documents are compared against the pattern.
-
-## Main Flow
+## Schéma
 
 ```mermaid
-flowchart TD
-  Pipeline[Pipeline builds series] --> Backend[Series endpoints]
-  Backend --> View[SeriesView.jsx]
-  View --> Components[seriesComponents.jsx]
-  View --> Detail[SeriesDetailModal.jsx]
-  Detail --> Forecast[SeriesForecastGrid.jsx]
-  Detail --> Seasonality[SeriesSeasonalitySection.jsx]
+flowchart LR
+  P["Le pipeline<br/>construit les séries"] --> V["SeriesView.jsx"]
+  V --> D["SeriesDetailModal.jsx"]
+  D --> F["SeriesForecastGrid.jsx"]
+  D --> S["SeriesSeasonalitySection.jsx"]
 ```
 
-## Folder Map
+## Fichiers clés
 
-```txt
-series/
-  components/   Detail modal, forecast grid, seasonality, command drawer, shared view components
-  pages/        Series route
-  utils/        Series formatting and helper functions
-```
-
-## Important Files
-
-| File | Responsibility |
+| Fichier | Rôle |
 |---|---|
-| `pages/SeriesView.jsx` | Route-level list and selection screen. |
-| `components/seriesComponents.jsx` | Shared cards/tables/primitives for the series UI. |
-| `components/SeriesDetailModal.jsx` | Full detail modal for one series. |
-| `components/SeriesForecastGrid.jsx` | Forecast display grid. |
-| `components/SeriesSeasonalitySection.jsx` | Monthly/seasonality display. |
-| `components/SeriesCommandDetailDrawer.jsx` | Detail drawer for command/order-style series. |
-| `utils/seriesHelpers.js` | Formatting and derived helpers. |
+| `pages/SeriesView.jsx` | La liste des séries |
+| `components/seriesComponents.jsx` | Cartes et tableaux communs |
+| `components/SeriesDetailModal.jsx` | Le détail d'une série |
+| `components/SeriesForecastGrid.jsx` | Les prévisions |
+| `components/SeriesSeasonalitySection.jsx` | La saisonnalité par mois |
+| `components/SeriesCommandDetailDrawer.jsx` | Le détail d'une série de commandes |
+| `utils/seriesHelpers.js` | Formats et petits calculs d'affichage |
 
-## Key Concepts
+## Comment ça marche
 
-| Concept | Meaning |
+| Valeur | En clair |
 |---|---|
-| `n` | Number of documents in the series. Low `n` means weak baseline. |
-| `mu` | Average amount. |
-| `sigma` | Dispersion around the average. |
-| `cv` | Coefficient of variation: `sigma / mu`. High CV means unstable behavior. |
-| Seasonality | Month-specific behavior. December may be naturally higher than February. |
-| Forecast | Expected future values/rhythm computed from the baseline. |
+| `n` | Nombre de documents. Petit `n` = profil encore faible |
+| `mu` | Montant moyen |
+| `sigma` | Dispersion autour de la moyenne |
+| `cv` | `sigma / mu`. Grand `cv` = montants très variables |
+| Saisonnalité | Un comportement par mois (décembre peut être plus haut) |
 
-## Illustrative Formula Example (Not Hardcoded)
+Les prévisions sont calculées par le backend.
 
-The following formula and values are examples only. They explain series concepts; backend services own the real calculations.
-
-```txt
-mu = average(amounts)
-sigma = standard deviation(amounts)
-cv = sigma / mu
-```
-
-Illustrative values only:
+## Exemple
 
 ```txt
-Invoice amounts: 9,000, 10,000, 11,000
-mu = 10,000
-sigma is low
-cv is low
-Interpretation: supplier behavior is stable.
+Fournisseur télécom : 1 facture par mois, vers le 27, ~10 000 EUR
+→ n = 24 · mu = 10 050 · cv = 4 %
+→ une facture de 10 300 EUR le 28 est normale
 ```
 
-## Pitfalls
-
-- Do not display a low-volume series as highly reliable. Low `n` should stay visible.
-- Do not recompute backend forecast formulas in the UI.
-- Do not hide seasonality context when a month-specific envelope exists.
-
-## Verification
-
-Run from the frontend project root, meaning the directory that contains the root frontend README:
-
-```powershell
-npm run build
-npx eslint src
-```
-
-Manual check: open Series, select a stable and an unstable series, verify detail, forecast, and seasonality sections remain understandable.
+Documentation complète : [DOCUMENTATION/09-series](../../../../DOCUMENTATION/09-series/).

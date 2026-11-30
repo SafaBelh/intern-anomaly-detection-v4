@@ -1,1 +1,1 @@
-Settings-only utility helpers live here. Shared helpers belong in `src/shared` or `src/utils`.
+Ici : les petites fonctions propres aux paramètres. Les fonctions communes sont dans `src/shared` ou `src/utils`.

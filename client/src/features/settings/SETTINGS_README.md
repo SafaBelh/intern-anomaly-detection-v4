@@ -1,63 +1,37 @@
-# Settings Feature
+# settings — les paramètres de l'application
 
-## Role
+## En bref
 
-The settings feature contains the application settings screen. It presents configurable UI/application options and related account/admin panels that do not belong to a more specific feature.
+Cet écran regroupe les paramètres généraux de l'application. Les réglages propres à un connecteur, un tenant, un pipeline ou un widget restent dans leur propre module.
 
-## Beginner Mental Model
-
-Settings is the control panel for cross-cutting preferences. If a setting belongs clearly to a connector, tenant, pipeline, or widget, keep it in that owning feature instead.
-
-## Main Flow
+## Schéma
 
 ```mermaid
-flowchart TD
-  User[User opens Settings] --> View[SettingsView.jsx]
-  View --> Config[settingsViewConfig.js]
-  View --> Parts[SettingsViewParts.jsx]
-  Parts --> Utils[settingsViewUtils.js]
+flowchart LR
+  V["SettingsView.jsx"] --> C["settingsViewConfig.js<br/>libellés et options"]
+  V --> P["SettingsViewParts.jsx<br/>les sections"]
+  P --> U["settingsViewUtils.js"]
 ```
 
-## Folder Map
+## Fichiers clés
+
+| Fichier | Rôle |
+|---|---|
+| `pages/SettingsView.jsx` | La page |
+| `components/SettingsViewParts.jsx` | Les sections de paramètres |
+| `components/settingsViewConfig.js` | Les libellés, options et groupes, en un seul endroit |
+| `components/settingsViewUtils.js` | Aides d'affichage |
+
+## Comment ça marche
+
+| Notion | En clair |
+|---|---|
+| Paramètre général | Touche toute l'application |
+| Paramètre d'un module | Reste dans son module, par exemple la tolérance d'un pipeline |
+
+## Exemple
 
 ```txt
-settings/
-  components/   Settings sections, config, and helper utilities
-  pages/        Route-level settings screen
-  utils/        Placeholder for settings-only helpers
+Ajouter une option : la déclarer dans settingsViewConfig.js
+→ elle apparaît dans la bonne section de SettingsView
 ```
-
-## Important Files
-
-| File | Responsibility |
-|---|---|
-| `pages/SettingsView.jsx` | Route-level screen. |
-| `components/SettingsViewParts.jsx` | Reusable settings panels/sections. |
-| `components/settingsViewConfig.js` | Declarative settings labels/options/groups. |
-| `components/settingsViewUtils.js` | Display helpers. |
-| `utils/README.md` | Notes where settings-only utilities belong. |
-
-## Key Concepts
-
-| Concept | Meaning |
-|---|---|
-| Cross-cutting setting | Preference that affects the app generally, not one domain object. |
-| Feature-owned setting | Configuration that belongs in a domain feature, such as pipeline tolerance or widget radius. |
-| Declarative config | Settings metadata kept in config objects instead of scattered JSX labels. |
-
-## Pitfalls
-
-- Do not put connector, tenant, pipeline, or widget configuration here if that feature owns the lifecycle.
-- Do not create global settings that the backend does not persist or enforce.
-- Keep `settingsViewConfig.js` as the central place for labels/options when possible.
-
-## Verification
-
-Run from the frontend project root, meaning the directory that contains the root frontend README:
-
-```powershell
-npm run build
-npx eslint src
-```
-
-Manual check: open Settings and verify each section renders, labels remain clear, and no feature-specific workflow has been duplicated.

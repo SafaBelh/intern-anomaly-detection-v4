@@ -1,82 +1,43 @@
-# Alerts Feature
+# alerts — le centre d'alertes
 
-## Role
+## En bref
 
-The alerts feature is the operational inbox for risk signals. A pipeline or anomaly process produces an alert, the user reviews it, changes its status, and can send feedback so the backend keeps the decision trace.
+Une alerte est une anomalie assez sérieuse pour qu'une personne décide quoi faire. Cet écran liste les alertes du tenant, permet de les filtrer, de changer leur statut et d'envoyer une décision.
 
-## Beginner Mental Model
-
-Think of alerts as the app's task list. An anomaly says "this looks unusual"; an alert says "someone must look at this and decide what to do".
-
-## Main Flow
+## Schéma
 
 ```mermaid
-flowchart TD
-  Backend[Backend alert service] --> Api[alertsApi.js]
-  Api --> Actions[alertActions.js]
-  Actions --> Slice[alertsSlice.js]
-  Slice --> View[AlertsView.jsx]
-  View --> Card[AlertCard.jsx]
-  Card --> Status[PATCH /alerts/id/status]
-  Card --> Feedback[POST /feedback/id]
+flowchart LR
+  API["alertsApi.js"] --> ACT["alertActions.js"] --> SL["alertsSlice.js"]
+  SL --> V["AlertsView.jsx"] --> C["AlertCard.jsx"]
+  C -->|"changer le statut"| S["PATCH /alerts/{id}/status"]
+  C -->|"décision"| F["POST /feedback/{id}"]
 ```
 
-## Folder Map
+## Fichiers clés
+
+| Fichier | Rôle |
+|---|---|
+| `api/alertsApi.js` | Appels `/alerts`, `/alerts/{id}/status`, `/feedback/{id}` |
+| `model/alertActions.js` | Actions Redux : charger, mettre à jour |
+| `model/alertsSlice.js` | Cache des alertes et état de chargement |
+| `model/alertSelectors.js` | Lecture des alertes pour les composants |
+| `pages/AlertsView.jsx` | La page : filtres et liste |
+| `components/AlertCard.jsx` | Une alerte, avec ses actions |
+| `components/alertViewUtils.js` | Libellés, couleurs, formats |
+
+## Comment ça marche
+
+- Le backend crée l'alerte et calcule son score. L'écran l'affiche.
+- Les statuts viennent du backend.
+- Pour l'admin, `adminTenantId` devient l'en-tête `X-Tenant-ID` dans `apiClient`.
+
+## Exemple
 
 ```txt
-alerts/
-  api/          HTTP calls for alert list, status updates, feedback
-  components/   Alert cards and display helpers
-  model/        Redux slice, selectors, async actions
-  pages/        Route-level alert center screen
+Facture : 42 000 EUR · normale de la série : 8 000 – 12 000 EUR
+→ anomalie (montant trop élevé) → alerte
+→ la personne confirme ou rejette, avec un commentaire
 ```
 
-## Important Files
-
-| File | Responsibility |
-|---|---|
-| `api/alertsApi.js` | Calls `/alerts`, `/alerts/{id}/status`, and `/feedback/{id}`. |
-| `model/alertActions.js` | Async Redux actions for loading and mutating alerts. |
-| `model/alertsSlice.js` | Stores alert cache, loading state, and local updates. |
-| `model/alertSelectors.js` | Central selectors for components that read alerts. |
-| `pages/AlertsView.jsx` | Page-level layout, filters, and alert list orchestration. |
-| `components/AlertCard.jsx` | One alert row/card with status and feedback actions. |
-| `components/alertViewUtils.js` | Formatting, severity helpers, and UI labels. |
-
-## Key Concepts
-
-| Concept | Meaning |
-|---|---|
-| Alert | A user-facing signal requiring review. |
-| Status | Backend-owned workflow state such as pending, acknowledged, or resolved. |
-| Feedback | User decision/comment sent to `/feedback/{id}`. |
-| Tenant scope | Engine admins may pass `adminTenantId`; `apiClient` converts it to `X-Tenant-ID`. |
-
-## Illustrative Example (Not Hardcoded)
-
-The following values are examples only. They explain the alert lifecycle; do not hardcode these amounts or labels.
-
-```txt
-Invoice amount: 42,000 EUR
-Expected range for series: 8,000-12,000 EUR
-Backend creates anomaly: amount too high
-Backend creates alert: user must review the suspicious invoice
-User marks alert as resolved with comment: "Valid annual renewal"
-```
-
-## Pitfalls
-
-- Do not invent alert statuses in the UI. Status values must match backend support.
-- Do not bypass `sendAlertFeedback`; feedback is part of the audit trail.
-- Do not calculate anomaly severity here. The backend owns risk scoring.
-
-## Verification
-
-Run from the frontend project root, meaning the directory that contains the root frontend README:
-
-```powershell
-npm run build
-npx eslint src
-```
-
-Manual check: open the alert center, filter by tenant if admin, change one alert status in a test database, and confirm the card updates without losing the list.
+Documentation complète : [DOCUMENTATION/10-alert](../../../../DOCUMENTATION/10-alert/).

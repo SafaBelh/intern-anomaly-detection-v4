@@ -1,1 +1,1 @@
-Auth-only utility helpers live here. Shared auth storage belongs in `src/shared/api`.
+Ici : les petites fonctions propres à la connexion. Le stockage de la session est dans `src/shared/api`.
