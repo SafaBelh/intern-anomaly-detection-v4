@@ -34,7 +34,19 @@ sequenceDiagram
 ## Lancer la démo
 
 1. Démarrer le backend Java (`AnomalyDetectionApplication`, port `8080`).
-2. À la racine du projet, lancer le serveur de démo :
+2. À la racine du projet, lancer le serveur de démo. La syntaxe dépend du terminal.
+
+**Windows — PowerShell**
+
+```powershell
+# Avec le connecteur GroundTruth
+$env:WIDGET_ISSUER="groundtruth"; $env:WIDGET_EXTERNAL_ID="groundtruth"; node widget-demo/sign-and-serve.mjs
+
+# Avec le connecteur AskGo (tenant inami)
+$env:WIDGET_ISSUER="askgo"; $env:WIDGET_EXTERNAL_ID="inami"; node widget-demo/sign-and-serve.mjs
+```
+
+**Git Bash, Linux, macOS**
 
 ```bash
 # Avec le connecteur GroundTruth
@@ -43,6 +55,8 @@ WIDGET_ISSUER=groundtruth WIDGET_EXTERNAL_ID=groundtruth node widget-demo/sign-a
 # Avec le connecteur AskGo (tenant inami)
 WIDGET_ISSUER=askgo WIDGET_EXTERNAL_ID=inami node widget-demo/sign-and-serve.mjs
 ```
+
+À noter : la forme `NOM=valeur commande` ne marche pas dans PowerShell (erreur « Le terme «WIDGET_ISSUER=askgo» n'est pas reconnu »). Sans Node installé, utiliser la commande Docker de [DOCKER.md](../../DOCKER.md).
 
 3. Ouvrir **http://localhost:5500**.
 4. Un bandeau vert s'affiche : `Widgets chargés — JWT ERP signé et vérifié par le connecteur.`
